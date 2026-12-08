@@ -1,4 +1,4 @@
-use elliptic_curve::bigint::{ArrayEncoding, U256};
+use elliptic_curve::bigint::{ArrayEncoding, ByteArray, U256};
 use elliptic_curve::consts::{U4, U48};
 use elliptic_curve::generic_array::GenericArray;
 use elliptic_curve::group::cofactor::CofactorGroup;
@@ -152,11 +152,12 @@ impl FromOkm for Scalar {
             "0000000000000001000000000000000000000000000000000000000000000000",
         ));
 
-        let mut d0 = GenericArray::default();
+        // SYSCOIN: keep the RFC hash-to-field padding at the full integer width.
+        let mut d0 = ByteArray::<U256>::default();
         d0[8..].copy_from_slice(&data[0..24]);
         let d0 = Scalar(U256::from_be_byte_array(d0));
 
-        let mut d1 = GenericArray::default();
+        let mut d1 = ByteArray::<U256>::default();
         d1[8..].copy_from_slice(&data[24..]);
         let d1 = Scalar(U256::from_be_byte_array(d1));
 
@@ -276,7 +277,7 @@ impl CofactorGroup for ProjectivePoint {
 mod tests {
     use crate::{FieldElement, Scalar, Secp256k1, U256};
     use elliptic_curve::{
-        bigint::{ArrayEncoding, NonZero, U384},
+        bigint::{ArrayEncoding, ByteArray, NonZero, U384},
         consts::U48,
         generic_array::GenericArray,
         group::cofactor::CofactorGroup,
@@ -402,7 +403,7 @@ mod tests {
 
     #[test]
     fn from_okm_fuzz() {
-        let mut wide_order = GenericArray::default();
+        let mut wide_order = ByteArray::<U384>::default();
         wide_order[16..].copy_from_slice(&Secp256k1::ORDER.to_be_byte_array());
         let wide_order = NonZero::new(U384::from_be_byte_array(wide_order)).unwrap();
 

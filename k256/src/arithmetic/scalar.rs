@@ -12,7 +12,7 @@ use core::{
     ops::{Add, AddAssign, Mul, MulAssign, Neg, Shr, ShrAssign, Sub, SubAssign},
 };
 use elliptic_curve::{
-    bigint::{prelude::*, Limb, Word, U256, U512},
+    bigint::{Limb, NonZero, Word, U256, U512},
     ff::{self, Field, PrimeField},
     ops::{Invert, Reduce, ReduceNonZero},
     rand_core::{CryptoRngCore, RngCore},
@@ -40,6 +40,7 @@ const MODULUS: [Word; U256::LIMBS] = ORDER.to_words();
 
 /// Constant representing the modulus / 2
 const FRAC_MODULUS_2: U256 = ORDER.shr_vartime(1);
+const ORDER_NONZERO: NonZero<U256> = NonZero::<U256>::new_unwrap(ORDER);
 
 /// Scalars are elements in the finite field modulo n.
 ///
@@ -84,27 +85,27 @@ impl Scalar {
 
     /// Checks if the scalar is zero.
     pub fn is_zero(&self) -> Choice {
-        self.0.is_zero()
+        self.0.is_zero().into()
     }
 
     /// Returns the SEC1 encoding of this scalar.
     pub fn to_bytes(&self) -> FieldBytes {
-        self.0.to_be_byte_array()
+        FieldBytes::clone_from_slice(self.0.to_be_bytes().as_slice())
     }
 
     /// Negates the scalar.
     pub const fn negate(&self) -> Self {
-        Self(self.0.neg_mod(&ORDER))
+        Self(self.0.neg_mod(&ORDER_NONZERO))
     }
 
     /// Returns self + rhs mod n.
     pub const fn add(&self, rhs: &Self) -> Self {
-        Self(self.0.add_mod(&rhs.0, &ORDER))
+        Self(self.0.add_mod(&rhs.0, &ORDER_NONZERO))
     }
 
     /// Returns self - rhs mod n.
     pub const fn sub(&self, rhs: &Self) -> Self {
-        Self(self.0.sub_mod(&rhs.0, &ORDER))
+        Self(self.0.sub_mod(&rhs.0, &ORDER_NONZERO))
     }
 
     /// Modulo multiplies two scalars.
@@ -121,7 +122,11 @@ impl Scalar {
     ///
     /// Note: not constant-time with respect to the `shift` parameter.
     pub fn shr_vartime(&self, shift: usize) -> Scalar {
-        Self(self.0.shr_vartime(shift))
+        if shift >= U256::BITS as usize {
+            Self::ZERO
+        } else {
+            Self(self.0.shr_vartime(shift as u32))
+        }
     }
 
     /// Inverts the scalar.
@@ -330,7 +335,7 @@ impl PrimeField for Scalar {
     /// Returns None if the byte array does not contain a big-endian integer in the range
     /// [0, p).
     fn from_repr(bytes: FieldBytes) -> CtOption<Self> {
-        let inner = U256::from_be_byte_array(bytes);
+        let inner = U256::from_be_slice(&bytes);
         CtOption::new(Self(inner), inner.ct_lt(&Secp256k1::ORDER))
     }
 
@@ -339,7 +344,7 @@ impl PrimeField for Scalar {
     }
 
     fn is_odd(&self) -> Choice {
-        self.0.is_odd()
+        self.0.is_odd().into()
     }
 }
 
@@ -663,14 +668,14 @@ impl Reduce<U256> for Scalar {
     type Bytes = FieldBytes;
 
     fn reduce(w: U256) -> Self {
-        let (r, underflow) = w.sbb(&ORDER, Limb::ZERO);
+        let (r, underflow) = w.borrowing_sub(&ORDER, Limb::ZERO);
         let underflow = Choice::from((underflow.0 >> (Limb::BITS - 1)) as u8);
         Self(U256::conditional_select(&w, &r, !underflow))
     }
 
     #[inline]
     fn reduce_bytes(bytes: &FieldBytes) -> Self {
-        Self::reduce(U256::from_be_byte_array(*bytes))
+        Self::reduce(U256::from_be_slice(bytes))
     }
 }
 
@@ -682,21 +687,21 @@ impl Reduce<U512> for Scalar {
     }
 
     fn reduce_bytes(bytes: &WideBytes) -> Self {
-        Self::reduce(U512::from_be_byte_array(*bytes))
+        Self::reduce(U512::from_be_slice(bytes))
     }
 }
 
 impl ReduceNonZero<U256> for Scalar {
     fn reduce_nonzero(w: U256) -> Self {
         const ORDER_MINUS_ONE: U256 = ORDER.wrapping_sub(&U256::ONE);
-        let (r, underflow) = w.sbb(&ORDER_MINUS_ONE, Limb::ZERO);
+        let (r, underflow) = w.borrowing_sub(&ORDER_MINUS_ONE, Limb::ZERO);
         let underflow = Choice::from((underflow.0 >> (Limb::BITS - 1)) as u8);
         Self(U256::conditional_select(&w, &r, !underflow).wrapping_add(&U256::ONE))
     }
 
     #[inline]
     fn reduce_nonzero_bytes(bytes: &FieldBytes) -> Self {
-        Self::reduce_nonzero(U256::from_be_byte_array(*bytes))
+        Self::reduce_nonzero(U256::from_be_slice(bytes))
     }
 }
 
@@ -707,7 +712,7 @@ impl ReduceNonZero<U512> for Scalar {
 
     #[inline]
     fn reduce_nonzero_bytes(bytes: &WideBytes) -> Self {
-        Self::reduce_nonzero(U512::from_be_byte_array(*bytes))
+        Self::reduce_nonzero(U512::from_be_slice(bytes))
     }
 }
 
