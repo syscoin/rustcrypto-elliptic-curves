@@ -1,7 +1,7 @@
 use super::FieldElement;
-use crate::{AffinePoint, FieldBytes, NistP256, ProjectivePoint, Scalar};
+use crate::{AffinePoint, NistP256, ProjectivePoint, Scalar};
 use elliptic_curve::{
-    bigint::{ArrayEncoding, U256},
+    bigint::{ArrayEncoding, ByteArray, U256},
     consts::U48,
     generic_array::GenericArray,
     hash2curve::{FromOkm, GroupDigest, MapToCurve, OsswuMap, OsswuMapParams, Sgn0},
@@ -21,11 +21,11 @@ impl FromOkm for FieldElement {
             "00000000000000030000000200000000fffffffffffffffefffffffeffffffff",
         ));
 
-        let mut d0_bytes = FieldBytes::default();
+        let mut d0_bytes = ByteArray::<U256>::default();
         d0_bytes[8..].copy_from_slice(&data[..24]);
         let d0 = FieldElement::from_uint_unchecked(U256::from_be_byte_array(d0_bytes));
 
-        let mut d1_bytes = FieldBytes::default();
+        let mut d1_bytes = ByteArray::<U256>::default();
         d1_bytes[8..].copy_from_slice(&data[24..]);
         let d1 = FieldElement::from_uint_unchecked(U256::from_be_byte_array(d1_bytes));
 
@@ -83,11 +83,12 @@ impl FromOkm for Scalar {
             "0000000000000001000000000000000000000000000000000000000000000000",
         ));
 
-        let mut d0 = GenericArray::default();
+        // SYSCOIN: keep the RFC hash-to-field padding at the full integer width.
+        let mut d0 = ByteArray::<U256>::default();
         d0[8..].copy_from_slice(&data[0..24]);
         let d0 = Scalar(U256::from_be_byte_array(d0));
 
-        let mut d1 = GenericArray::default();
+        let mut d1 = ByteArray::<U256>::default();
         d1[8..].copy_from_slice(&data[24..]);
         let d1 = Scalar(U256::from_be_byte_array(d1));
 
@@ -99,7 +100,7 @@ impl FromOkm for Scalar {
 mod tests {
     use crate::{FieldElement, NistP256, Scalar, U256};
     use elliptic_curve::{
-        bigint::{ArrayEncoding, NonZero, U384},
+        bigint::{ArrayEncoding, ByteArray, NonZero, U384},
         consts::U48,
         generic_array::GenericArray,
         group::cofactor::CofactorGroup,
@@ -290,7 +291,7 @@ mod tests {
 
     #[test]
     fn from_okm_fuzz() {
-        let mut wide_order = GenericArray::default();
+        let mut wide_order = ByteArray::<U384>::default();
         wide_order[16..].copy_from_slice(&NistP256::ORDER.to_be_byte_array());
         let wide_order = NonZero::new(U384::from_be_byte_array(wide_order)).unwrap();
 
