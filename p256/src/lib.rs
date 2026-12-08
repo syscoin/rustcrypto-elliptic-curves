@@ -50,7 +50,7 @@ pub use arithmetic::field::FieldElement;
 pub use elliptic_curve::pkcs8;
 
 use elliptic_curve::{
-    bigint::ArrayEncoding, consts::U33, generic_array::GenericArray, FieldBytesEncoding,
+    consts::U33, generic_array::GenericArray, FieldBytesEncoding,
 };
 
 /// Order of NIST P-256's elliptic curve group (i.e. scalar modulus) serialized
@@ -147,11 +147,11 @@ pub type FieldBytes = elliptic_curve::FieldBytes<NistP256>;
 
 impl FieldBytesEncoding<NistP256> for U256 {
     fn decode_field_bytes(field_bytes: &FieldBytes) -> Self {
-        U256::from_be_byte_array(*field_bytes)
+        U256::from_be_slice(field_bytes)
     }
 
     fn encode_field_bytes(&self) -> FieldBytes {
-        self.to_be_byte_array()
+        FieldBytes::clone_from_slice(self.to_be_bytes().as_slice())
     }
 }
 
