@@ -168,7 +168,7 @@ macro_rules! impl_mont_field_element {
             /// If odd, return `Choice(1)`.  Otherwise, return `Choice(0)`.
             pub fn is_odd(&self) -> Choice {
                 use $crate::elliptic_curve::bigint::Integer;
-                self.to_canonical().is_odd()
+                self.to_canonical().is_odd().into()
             }
 
             /// Determine if this [`

@@ -62,7 +62,6 @@ pub use elliptic_curve::pkcs8;
 pub use sha2;
 
 use elliptic_curve::{
-    bigint::ArrayEncoding,
     consts::{U32, U33, U64},
     generic_array::GenericArray,
     FieldBytesEncoding,
@@ -129,11 +128,11 @@ pub type FieldBytes = elliptic_curve::FieldBytes<Secp256k1>;
 
 impl FieldBytesEncoding<Secp256k1> for U256 {
     fn decode_field_bytes(field_bytes: &FieldBytes) -> Self {
-        U256::from_be_byte_array(*field_bytes)
+        U256::from_be_slice(field_bytes)
     }
 
     fn encode_field_bytes(&self) -> FieldBytes {
-        self.to_be_byte_array()
+        FieldBytes::clone_from_slice(self.to_be_bytes().as_slice())
     }
 }
 
