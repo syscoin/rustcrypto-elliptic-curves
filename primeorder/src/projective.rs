@@ -9,7 +9,7 @@ use core::{
     ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };
 use elliptic_curve::{
-    bigint::{ArrayEncoding, Integer},
+    bigint::{ArrayEncoding, Bounded},
     generic_array::ArrayLength,
     group::{
         self,
@@ -122,7 +122,7 @@ where
         }
 
         let mut q = Self::IDENTITY;
-        let mut pos = C::Uint::BITS - 4;
+        let mut pos = C::Uint::BITS as usize - 4;
 
         loop {
             let slot = (k[pos >> 3] >> (pos & 7)) & 0xf;

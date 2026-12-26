@@ -14,7 +14,7 @@ readme = "README.md"
 categories = ["cryptography", "no-std"]
 keywords = ["crypto", "ecc"]
 edition = "2021"
-rust-version = "1.65"
+rust-version = "1.87"
 
 [dependencies]
 elliptic-curve = { version = "0.13.8", default-features = false, features = ["arithmetic", "sec1"] }
